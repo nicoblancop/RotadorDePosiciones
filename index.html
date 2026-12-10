@@ -1244,6 +1244,55 @@
         </div>
       </div>
 
+      <!-- TOP TICKERS BY HOLDING WITH CATEGORY FILTER -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Ranking de Top Tickers por Tenencia (USD)</h3>
+            <p class="text-xs text-slate-500">Filtrá por categoría / clase de activo o buscá un ticker para ver su peso en la cartera y cuántas cuentas lo tienen.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="rank-tk-clase" onchange="renderTopTickersRanking()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium outline-none">
+              <option value="">Todas las categorías</option>
+              <option value="Obligaciones Negociables (ON)">Obligaciones Negociables (ON)</option>
+              <option value="CEDEARs / ETFs">CEDEARs / ETFs</option>
+              <option value="FCI Renta Fija USD">FCI Renta Fija USD</option>
+              <option value="MM USD & Income (BINCOME)">MM USD & Income (BINCOME)</option>
+              <option value="FCI Money Market ARS">FCI Money Market ARS</option>
+              <option value="FCI Renta Fija / Mixto ARS">FCI Renta Fija / Mixto ARS</option>
+              <option value="Bonos Soberanos USD">Bonos Soberanos USD</option>
+              <option value="BOPREAL (USD)">BOPREAL (USD)</option>
+              <option value="Letras / Bonos Pesos">Letras / Bonos Pesos</option>
+              <option value="Acciones Locales">Acciones Locales</option>
+              <option value="Liquidez USD">Liquidez USD</option>
+              <option value="Liquidez ARS">Liquidez ARS</option>
+            </select>
+            <input type="text" id="rank-tk-search" oninput="renderTopTickersRanking()" placeholder="Buscar ticker..." class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 w-36 outline-none" />
+            <select id="rank-tk-limit" onchange="renderTopTickersRanking()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 mono outline-none">
+              <option value="20">Top 20</option>
+              <option value="40" selected>Top 40</option>
+              <option value="100">Top 100</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0 border-y border-slate-200">
+              <tr>
+                <th class="py-2 px-2.5">#</th>
+                <th class="py-2 px-2.5">Ticker</th>
+                <th class="py-2 px-2.5">Categoría / Clase</th>
+                <th class="py-2 px-2.5 text-right">Ctas</th>
+                <th class="py-2 px-2.5 text-right">Tenencia USD</th>
+                <th class="py-2 px-2.5 text-right">% Cartera</th>
+                <th class="py-2 px-2.5 text-center">Rotar</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-top-tickers-ranking" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Data912 Live Market Section -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
@@ -2682,6 +2731,7 @@ function applyFilters() {
   renderCouponsTab();
   renderOpportunitiesTab();
   renderOnCurveMap();
+  renderTopTickersRanking();
 }
 
 // ============================================================================
@@ -5140,10 +5190,10 @@ function toOnDVariant(tkRaw) {
   const s = String(tkRaw || '').trim().toUpperCase().replace(/\.$/, '');
   if (!s) return '';
   if (s.endsWith('D') && s.length >= 4) return s;
-  if (s.endsWith('O') && s.length === 5 && /\d/.test(s)) return s.slice(0, 4) + 'D';
+  if (s.endsWith('O') && s.length >= 4) return s.slice(0, -1) + 'D';
   if (/^(AL|GD|AE|AO|AN)\d{2}$/.test(s)) return s + 'D';
   if (s.startsWith('BPO')) return s + 'D';
-  return s.endsWith('D') ? s : s + 'D';
+  return s + 'D';
 }
 
 const DEFAULT_ON_MARKET_ITEMS_D = [
@@ -5293,6 +5343,59 @@ function renderOnCurveMap() {
     `;
   }).join('');
 }
+
+function renderTopTickersRanking() {
+  const tbody = document.getElementById('tbody-top-tickers-ranking');
+  if (!tbody) return;
+  const claseSel = document.getElementById('rank-tk-clase')?.value || '';
+  const q = (document.getElementById('rank-tk-search')?.value || '').trim().toUpperCase();
+  const limit = parseInt(document.getElementById('rank-tk-limit')?.value || '40', 10);
+
+  let totalBase = 0;
+  const map = new Map();
+  for (let i = 0; i < FILTERED_DATA.length; i++) {
+    const d = FILTERED_DATA[i];
+    if (claseSel && d.clase !== claseSel) continue;
+    totalBase += d.tenencia;
+    const tk = getEffectiveTicker(d).toUpperCase();
+    if (!map.has(tk)) {
+      map.set(tk, { ticker: tk, clase: d.clase, usd: 0, ctas: new Set() });
+    }
+    const entry = map.get(tk);
+    entry.usd += d.tenencia;
+    entry.ctas.add(d.comId);
+  }
+
+  let list = [...map.values()];
+  if (q) list = list.filter(x => x.ticker.includes(q) || x.clase.toUpperCase().includes(q));
+  list.sort((a, b) => b.usd - a.usd);
+  list = list.slice(0, limit);
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No hay tickers para esa categoría o filtro.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((item, idx) => {
+    const pct = totalBase > 0 ? (item.usd / totalBase) * 100 : 0;
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="py-1.5 px-2.5 mono text-slate-400 font-bold">${idx + 1}</td>
+        <td class="py-1.5 px-2.5 font-bold font-mono text-[#00235D]">${escapeHtml(item.ticker)}</td>
+        <td class="py-1.5 px-2.5 text-slate-600">${escapeHtml(item.clase)}</td>
+        <td class="py-1.5 px-2.5 text-right mono text-slate-600">${item.ctas.size}</td>
+        <td class="py-1.5 px-2.5 text-right mono font-bold text-slate-900">${fmtUSD(item.usd)}</td>
+        <td class="py-1.5 px-2.5 text-right mono text-sky-700 font-semibold">${pct.toFixed(1)}%</td>
+        <td class="py-1.5 px-2.5 text-center">
+          <button type="button" onclick="triggerQuickRotation('${escapeAttr(item.ticker)}', '', 'Rotar posición en ${escapeAttr(item.ticker)}.')" class="text-[11px] text-[#009FE3] hover:underline font-semibold">
+            Rotar →
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
 </script>
 </body>
 </html>
