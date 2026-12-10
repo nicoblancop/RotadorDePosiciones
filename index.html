@@ -388,10 +388,11 @@
           <span>4. Riesgo ARG 🇦🇷</span>
         </button>
         <button type="button" onclick="switchTab('pnl')" id="tab-pnl" class="pb-2.5 tab-inactive flex items-center gap-1.5 whitespace-nowrap">
-          <span>5. Radar P&L</span>
+          <span>5. P&L & Riesgo Beta (USD)</span>
+          <span class="bg-purple-100 text-purple-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full" id="badge-cedear-beta">β·USD</span>
         </button>
         <button type="button" onclick="switchTab('mercado')" id="tab-mercado" class="pb-2.5 tab-inactive flex items-center gap-1.5 whitespace-nowrap">
-          <span>6. Data912 & Cartera</span>
+          <span>6. ONs (Tenencia vs Vol.)</span>
         </button>
         <button type="button" onclick="switchTab('cupones')" id="tab-cupones" class="pb-2.5 tab-inactive flex items-center gap-1.5 whitespace-nowrap">
           <span>7. Cupones & Div.</span>
@@ -450,6 +451,12 @@
               </button>
               <button type="button" onclick="applyTradePlaybook('al30_take_profit')" class="text-left bg-[#002868] hover:bg-[#009FE3] border border-blue-400/30 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition">
                 📈 Toma Ganancia AL30 → ON
+              </button>
+              <button type="button" onclick="applyTradePlaybook('high_beta_trim')" class="text-left bg-[#002868] hover:bg-[#009FE3] border border-purple-400/40 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition">
+                🛡️ Bajar Beta (IBIT/MSTR/TQQQ)
+              </button>
+              <button type="button" onclick="applyTradePlaybook('dolar_cp_upgrade')" class="text-left bg-[#002868] hover:bg-[#009FE3] border border-emerald-400/40 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition">
+                🚀 Upgrade ESTRA1 → BAHUSD/ON
               </button>
             </div>
           </div>
@@ -972,52 +979,45 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- TAB 5: RADAR P&L (PRODUCTORES, CLIENTES & TOP TICKERS)                -->
+    <!-- TAB 5: BLOQUE A (RADAR P&L) + BLOQUE B (BETA & VOLATILIDAD CEDEARS)   -->
     <!-- ===================================================================== -->
-    <div id="panel-pnl" class="hidden space-y-5">
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-800">Radar de Ganancias y Pérdidas Latentes (vs Costo + Días en Tenencia)</h3>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <div class="flex items-center gap-1">
-            <span>Ganancia ≥</span>
-            <input type="number" id="pnl-gain-thresh" value="25" min="1" max="500" step="5" onchange="renderPnLTab()" class="w-14 bg-slate-50 border border-slate-300 rounded px-1.5 py-1 mono text-right" />
-            <span class="font-bold text-emerald-600">%</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <span>Pérdida ≤</span>
-            <input type="number" id="pnl-loss-thresh" value="-15" min="-99" max="-1" step="5" onchange="renderPnLTab()" class="w-14 bg-slate-50 border border-slate-300 rounded px-1.5 py-1 mono text-right" />
-            <span class="font-bold text-rose-600">%</span>
-          </div>
-          <label class="flex items-center gap-1.5 cursor-pointer text-slate-600">
-            <input type="checkbox" id="pnl-exclude-outliers" checked onchange="renderPnLTab()" class="rounded text-sky-600" />
-            <span>Filtrar precios anómalos (>500% o <-90%)</span>
-          </label>
-        </div>
-      </div>
+    <div id="panel-pnl" class="hidden space-y-6">
 
-      <!-- Consolidado P&L por Cliente -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Consolidado de P&L por Cliente (con Días Ponderados)</h4>
-          <select id="pnl-client-sort" onchange="renderPnLTab()" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 outline-none">
-            <option value="pnl_usd_desc">Mayor Ganancia Neta (USD)</option>
-            <option value="pnl_usd_asc">Mayor Pérdida Neta (USD)</option>
-            <option value="pnl_pct_desc">Mayor Rendimiento (%)</option>
-            <option value="pnl_pct_asc">Menor Rendimiento (%)</option>
-            <option value="dias_desc">Mayor Antigüedad (Días)</option>
-          </select>
+      <!-- =================================================================== -->
+      <!-- BLOQUE A: RADAR DE P&L LATENTE (SEPARADO Y LIMPIO)                  -->
+      <!-- =================================================================== -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Bloque 1 · Resultados</span>
+            <h3 class="text-sm font-bold text-[#00235D] mt-1">Radar de Ganancias y Pérdidas Latentes (P&L vs. Costo)</h3>
+            <p class="text-xs text-slate-500">Consolidado de resultados acumulados sobre toda la cartera con precio de compra válido.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <select id="pnl-client-sort" onchange="renderPnLTab()" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 outline-none">
+              <option value="pnl_usd_desc">Mayor Ganancia Neta (USD)</option>
+              <option value="pnl_usd_asc">Mayor Pérdida Neta (USD)</option>
+              <option value="pnl_pct_desc">Mayor Rendimiento (%)</option>
+              <option value="pnl_pct_asc">Menor Rendimiento (%)</option>
+              <option value="dias_desc">Mayor Antigüedad (Días)</option>
+            </select>
+            <label class="flex items-center gap-1.5 cursor-pointer text-slate-600">
+              <input type="checkbox" id="pnl-exclude-outliers" checked onchange="renderPnLTab()" class="rounded text-sky-600" />
+              <span>Filtrar precios anómalos (>500% o <-90%)</span>
+            </label>
+          </div>
         </div>
-        <div class="overflow-x-auto max-h-80">
+
+        <!-- Client P&L Table -->
+        <div class="overflow-x-auto max-h-72 border border-slate-100 rounded-lg">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0 border-y border-slate-200">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0 border-b border-slate-200">
               <tr>
                 <th class="py-2 px-3">Comitente</th>
                 <th class="py-2 px-3">Cuenta / Titular</th>
                 <th class="py-2 px-3">Productor</th>
                 <th class="py-2 px-3 text-right">Costo USD</th>
-                <th class="py-2 px-3 text-right">Actual USD</th>
+                <th class="py-2 px-3 text-right">Valuación Actual</th>
                 <th class="py-2 px-3 text-right">P&L USD</th>
                 <th class="py-2 px-3 text-right">P&L %</th>
                 <th class="py-2 px-3 text-right">Días</th>
@@ -1027,74 +1027,223 @@
             <tbody id="tbody-pnl-clientes" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+
+        <!-- Top Tickers Gain / Loss & Producer P&L -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+          <div class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/20">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Top Tickers en Ganancia</h4>
+            <div class="overflow-x-auto max-h-60">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-emerald-50 text-emerald-900 uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-2">Ticker</th>
+                    <th class="py-1.5 px-2 text-right">Ganancia USD</th>
+                    <th class="py-1.5 px-2 text-right">%</th>
+                    <th class="py-1.5 px-2 text-center">Rotar</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-top-tickers-gain" class="divide-y divide-slate-100 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="border border-rose-200 rounded-xl p-3 bg-rose-50/20">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">Top Tickers en Pérdida</h4>
+            <div class="overflow-x-auto max-h-60">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-rose-50 text-rose-900 uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-2">Ticker</th>
+                    <th class="py-1.5 px-2 text-right">Pérdida USD</th>
+                    <th class="py-1.5 px-2 text-right">%</th>
+                    <th class="py-1.5 px-2 text-center">Rotar</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-top-tickers-loss" class="divide-y divide-slate-100 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">P&L por Productor</h4>
+              <select id="pnl-prod-sort" onchange="renderPnLTab()" class="text-[11px] bg-slate-50 border border-slate-300 rounded px-2 py-0.5 outline-none">
+                <option value="pnl_usd_desc">+ Ganancia USD</option>
+                <option value="pnl_usd_asc">+ Pérdida USD</option>
+                <option value="pnl_pct_desc">+ Rend. %</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto max-h-60">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-2">Productor</th>
+                    <th class="py-1.5 px-2 text-right">P&L USD</th>
+                    <th class="py-1.5 px-2 text-right">%</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-pnl-productores" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Top Tickers Ganadores y Perdedores + Ranking Productores -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Top Tickers en Ganancia</h4>
-          <div class="overflow-x-auto max-h-80">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-emerald-50/70 text-emerald-900 uppercase text-[10px] sticky top-0">
-                <tr>
-                  <th class="py-2 px-2">Ticker</th>
-                  <th class="py-2 px-2 text-right">Ganancia USD</th>
-                  <th class="py-2 px-2 text-right">%</th>
-                  <th class="py-2 px-2 text-center">Rotar</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-top-tickers-gain" class="divide-y divide-slate-100"></tbody>
-            </table>
+      <!-- =================================================================== -->
+      <!-- BLOQUE B: RIESGO BETA & VOLATILIDAD (SOLO TRAMO CEDEARS)            -->
+      <!-- =================================================================== -->
+      <div class="bg-white rounded-xl border border-purple-200 p-4 shadow-sm space-y-4">
+        <div class="navy-hero-banner text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/40">Bloque 2 · Solo CEDEARs / Renta Variable USA</span>
+            <h3 class="text-sm font-bold mt-1.5 flex items-center gap-2">
+              Exposición Beta en Dólares (Stock CEDEAR × β) & Volatilidad Anual
+            </h3>
+            <p class="text-xs text-blue-200/85 mt-0.5" id="yf-beta-status">Evalúa exclusivamente el tramo en CEDEARs (ignorando Cash, FCI y Bonos que no tienen beta contra S&P 500) y pondera el riesgo absoluto en USD.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-fetch-yf-beta" onclick="fetchYahooFinanceBetas()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow transition flex items-center gap-1.5">
+              <span>📡 Actualizar Beta Online (Yahoo)</span>
+            </button>
+            <button type="button" onclick="triggerQuickRotation(['IBIT','MSTR','TQQQ','TSLA','NVDA','AMD','COIN'], 'CEDEAR SPDR S&P 500 (SPY)', 'Tomar ganancias en CEDEARs de alto beta/volatilidad y consolidar en S&P 500 (SPY) para bajar el riesgo absoluto en dólares.')" class="btn-cyan-pill text-xs font-bold px-3.5 py-2 shadow">
+              🛡️ Rotar Alta Beta → SPY
+            </button>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">Top Tickers en Pérdida</h4>
-          <div class="overflow-x-auto max-h-80">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-rose-50/70 text-rose-900 uppercase text-[10px] sticky top-0">
-                <tr>
-                  <th class="py-2 px-2">Ticker</th>
-                  <th class="py-2 px-2 text-right">Pérdida USD</th>
-                  <th class="py-2 px-2 text-right">%</th>
-                  <th class="py-2 px-2 text-center">Rotar</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-top-tickers-loss" class="divide-y divide-slate-100"></tbody>
-            </table>
+        <!-- 4 KPIs strictly for CEDEARs segment -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stock Total en CEDEARs</p>
+            <p class="text-lg font-extrabold text-[#00235D] mt-0.5 mono" id="ced-kpi-aum">$ 0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5" id="ced-kpi-coverage">0% del AUM total tiene beta</p>
+          </div>
+          <div class="bg-purple-50/60 rounded-xl border border-purple-200 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-purple-700">Exposición Beta CEDEAR (USD Eq.)</p>
+            <p class="text-lg font-extrabold text-purple-800 mt-0.5 mono" id="ced-kpi-dollar-beta">$ 0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5" id="ced-kpi-beta">Beta pond. tramo CEDEAR: 0.00 β</p>
+          </div>
+          <div class="bg-amber-50/60 rounded-xl border border-amber-200 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Volatilidad Anual CEDEARs (1σ)</p>
+            <p class="text-lg font-extrabold text-amber-600 mt-0.5 mono" id="ced-kpi-dollar-vol">±$ 0 / año</p>
+            <p class="text-[11px] text-slate-500 mt-0.5" id="ced-kpi-vol">Volatilidad ponderada: 0.0%</p>
+          </div>
+          <div class="bg-rose-50/60 rounded-xl border border-rose-200 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Cuentas Grandes en CEDEARs</p>
+            <p class="text-lg font-extrabold text-rose-600 mt-0.5 mono" id="ced-kpi-highbeta">0 ctas</p>
+            <p class="text-[11px] text-slate-500 mt-0.5" id="ced-kpi-highbeta-pct">Con tramo CEDEAR ≥ mínimo</p>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">P&L por Productor</h4>
-            <select id="pnl-prod-sort" onchange="renderPnLTab()" class="text-[11px] bg-slate-50 border border-slate-300 rounded px-2 py-0.5 outline-none">
-              <option value="pnl_usd_desc">+ Ganancia USD</option>
-              <option value="pnl_usd_asc">+ Pérdida USD</option>
-              <option value="pnl_pct_desc">+ Rend. %</option>
-            </select>
+        <!-- Two Side-by-Side Tables: Left = Clients ranked by Dollar Beta on CEDEARs; Right = CEDEARs ranked by Dollar Beta -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#00235D]">Clientes con Mayor Exposición Beta en CEDEARs (USD Absoluto)</h4>
+                <p class="text-[11px] text-slate-500"><strong>Beta USD = Stock CEDEAR × Beta CEDEAR</strong> (muestra qué % de la cartera tiene beta y filtra posiciones chicas)</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <div class="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1">
+                  <span class="text-slate-500 text-[11px]">CEDEAR Mín:</span>
+                  <input type="number" id="ced-min-usd" value="15000" min="0" step="5000" onchange="renderPnLTab()" class="w-20 bg-transparent mono font-bold text-right outline-none" />
+                  <span class="text-slate-400 text-[10px]">USD</span>
+                </div>
+                <select id="ced-client-sort" onchange="renderPnLTab()" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 font-semibold text-purple-900 outline-none">
+                  <option value="dollar_beta_desc">🔥 Mayor Beta USD (CEDEAR × β)</option>
+                  <option value="dollar_vol_desc">⚡ Mayor Volatilidad USD (±$)</option>
+                  <option value="beta_desc">📈 Mayor Beta Ponderado (β)</option>
+                  <option value="ced_usd_desc">💰 Mayor Stock CEDEARs</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-80 border border-slate-200 rounded-lg">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2 px-2.5">Comitente / Cliente</th>
+                    <th class="py-2 px-2.5 text-right">AUM Total</th>
+                    <th class="py-2 px-2.5 text-right">Stock CEDEARs</th>
+                    <th class="py-2 px-2.5 text-right">% c/ Beta</th>
+                    <th class="py-2 px-2.5 text-right">Beta CEDEAR</th>
+                    <th class="py-2 px-2.5 text-right bg-purple-50 text-purple-900">Exposición Beta USD</th>
+                    <th class="py-2 px-2.5 text-right">Vol. (±$)</th>
+                    <th class="py-2 px-2.5 text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cedears-clientes" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="overflow-x-auto max-h-80">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
-                <tr>
-                  <th class="py-2 px-2">Productor</th>
-                  <th class="py-2 px-2 text-right">P&L USD</th>
-                  <th class="py-2 px-2 text-right">%</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-pnl-productores" class="divide-y divide-slate-100"></tbody>
-            </table>
+
+          <div class="lg:col-span-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">CEDEARs por Beta USD</h4>
+                <p class="text-[11px] text-slate-500">Stock × Beta de cada ticker</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-80 border border-purple-200 rounded-lg">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-purple-50/70 text-purple-900 uppercase text-[10px] sticky top-0 border-b border-purple-200">
+                  <tr>
+                    <th class="py-2 px-2">Ticker</th>
+                    <th class="py-2 px-2 text-right">Stock USD</th>
+                    <th class="py-2 px-2 text-right">Beta</th>
+                    <th class="py-2 px-2 text-right">Beta USD</th>
+                    <th class="py-2 px-2 text-center">Rotar</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cedears-beta" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
+
     </div>
 
     <!-- ===================================================================== -->
     <!-- TAB 6: MERCADO EN VIVO (DATA912.COM) & EXPLORADOR DE POSICIONES       -->
     <!-- ===================================================================== -->
     <div id="panel-mercado" class="hidden space-y-5">
-      
+
+      <!-- UNIFIED ON MONITOR: MI TENENCIA VS VOLUMEN DE MERCADO -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+        <div class="navy-hero-banner text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#5CE1E6]"></span>
+              Cruce de ONs: Mi Tenencia vs. Volumen de Mercado
+            </h3>
+            <p class="text-xs text-blue-200/85 mt-0.5">Ordenado de mayor a menor tenencia tuya (USD), combinando tus ONs y las de mayor volumen operado para ver si coincidís con las más líquidas.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncUnifiedOnsMonitor()" class="bg-[#009FE3] hover:bg-[#0086C3] text-white text-xs font-bold px-3.5 py-2 rounded-full shadow transition whitespace-nowrap">
+              🔄 Sincronizar Volumen & Precio (Data912)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[480px]">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="py-2 px-2.5 whitespace-nowrap">#</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">ON</th>
+                <th class="py-2 px-2.5">Instrumento / Descripción</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Mi Tenencia (USD)</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Volumen Mercado (v)</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">Rank Vol.</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">Rotar</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-on-curve-matrix" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Data912 Live Market Section -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
@@ -1521,6 +1670,8 @@
         </div>
       </div>
     </div>
+
+  </div>
 
   </div>
 
@@ -2119,6 +2270,19 @@ function processAnyUploadedFileAsync(file, appendHoldings = false) {
   });
 }
 
+function isTotalSummaryRow(cells) {
+  for (let i = 0; i < cells.length; i++) {
+    const v = cells[i];
+    if (v === null || v === undefined) continue;
+    const s = String(v).trim().toLowerCase();
+    if (!s) continue;
+    if (s === 'total' || s === 'totales' || s === 'total general' || s === 'grand total' || s === 'subtotal' || s.startsWith('total ')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function ingestClusterMatrix(matrix, fileName) {
   const headers = matrix[0].map(h => String(h || '').trim().toLowerCase());
   const iCom = headers.indexOf('comitente');
@@ -2136,7 +2300,7 @@ function ingestClusterMatrix(matrix, fileName) {
   CLUSTER_MAP.clear();
   for (let r = 1; r < matrix.length; r++) {
     const row = matrix[r];
-    if (!row) continue;
+    if (!row || isTotalSummaryRow(row)) continue;
     const comVal = iCom !== -1 ? row[iCom] : null;
     const comPaVal = iComPa !== -1 ? row[iComPa] : null;
     let comId = '';
@@ -2243,11 +2407,17 @@ function ingestHoldingsMatrix(matrix, fileName, appendHoldings = false, onDone =
 
     for (let r = 1; r < totalRows; r++) {
       const row = matrix[r];
-      if (!row || row.length === 0) continue;
+      if (!row || row.length === 0 || isTotalSummaryRow(row)) continue;
 
       const ticker = iTicker !== -1 && row[iTicker] !== null ? String(row[iTicker]).trim() : '';
       const instrumento = iInst !== -1 && row[iInst] !== null ? String(row[iInst]).trim() : '';
       const tenencia = iTen !== -1 ? (Number(row[iTen]) || 0) : 0;
+      const rawCom = iCom !== -1 ? row[iCom] : null;
+      const rawComPa = iComPa !== -1 ? row[iComPa] : null;
+      const rawCuenta = iCuenta !== -1 && row[iCuenta] !== null ? String(row[iCuenta]).trim() : '';
+      // Ignore bottom total/subtotal rows where comitente, ticker, and instrument are all blank
+      if ((rawCom === null || rawCom === '') && (rawComPa === null || rawComPa === '') && !ticker && !instrumento) continue;
+      if (/^total\b/i.test(rawCuenta)) continue;
       if (!ticker && !instrumento && tenencia === 0) continue;
 
       const comVal = iCom !== -1 ? row[iCom] : null;
@@ -2511,6 +2681,7 @@ function applyFilters() {
   renderMercadoChartsAndPositions();
   renderCouponsTab();
   renderOpportunitiesTab();
+  renderOnCurveMap();
 }
 
 // ============================================================================
@@ -3136,6 +3307,20 @@ function applyTradePlaybook(key) {
       feeType: 'bono',
       pnlFilter: 'gain',
       tesis: 'Asegurar la suba acumulada en soberanos y bajar volatilidad pasando a deuda corporativa YPF al 8,25%.'
+    },
+    high_beta_trim: {
+      origenes: ['IBIT', 'MSTR', 'TQQQ', 'TSLA', 'NVDA', 'AMD', 'COIN'],
+      destino: 'CEDEAR SPDR S&P 500 (SPY)',
+      feeType: 'cedear',
+      pnlFilter: 'all',
+      tesis: 'Reducir la volatilidad y el beta de la cartera tomando ganancias en activos agresivos/crypto y consolidando en el índice S&P 500 (SPY).'
+    },
+    dolar_cp_upgrade: {
+      origenes: ['ESTRA1', 'BCMMUSD', 'BINCOME'],
+      destino: 'FCI Corporativo Clase A (BAHUSD)',
+      feeType: 'fci_tna',
+      pnlFilter: 'all',
+      tesis: 'Capturar un mayor devengamiento anual en dólares rotando desde liquidez de cortísimo plazo hacia FCI Corporativo Clase A.'
     }
   };
   const pb = playbooks[key];
@@ -3539,57 +3724,108 @@ function exportArgClientsCSV() {
 }
 
 // ============================================================================
-// TAB 5: RADAR P&L
+// TAB 5: BLOQUE A (P&L PURO) + BLOQUE B (BETA & VOLATILIDAD SOLO CEDEARS)
 // ============================================================================
 function renderPnLTab() {
   const excludeOutliers = document.getElementById('pnl-exclude-outliers').checked;
-  const clientSortMode = document.getElementById('pnl-client-sort').value;
+  const pnlSortMode = document.getElementById('pnl-client-sort').value;
   const prodSortMode = document.getElementById('pnl-prod-sort').value;
 
-  const byClient = {}, byTicker = {}, byProd = {};
+  const cedMinUsd = parseFloat(document.getElementById('ced-min-usd').value) || 0;
+  const cedSortMode = document.getElementById('ced-client-sort').value;
+
+  // --- BLOQUE A: P&L LATENTE ---
+  const byClientPnl = {}, byTicker = {}, byProd = {};
+
+  // --- BLOQUE B: BETA & VOLATILIDAD (EXCLUSIVAMENTE TRAMO CEDEARS / ETFs) ---
+  let totalPortfolioAum = 0;
+  let totalCedearUsd = 0, cedearDollarBetaSum = 0, cedearDollarVolSum = 0, cedearWeightedVolPctSum = 0;
+  const byClientCedear = {};
+  const byCedearTicker = {};
 
   for (let i = 0; i < FILTERED_DATA.length; i++) {
     const d = FILTERED_DATA[i];
-    if (!d.hasValidPnl) continue;
-    if (excludeOutliers && (d.pnlPct > 500 || d.pnlPct < -90)) continue;
-
     const adv = getAdvisorLabel(d);
     const cliKey = d.comId + '|' + d.cuenta;
-    if (!byClient[cliKey]) {
-      byClient[cliKey] = { key: cliKey, comId: d.comId, cuenta: d.cuenta, asesor: adv, cost: 0, val: 0, pnlUsd: 0, weightedDays: 0 };
-    }
-    byClient[cliKey].cost += d.costo;
-    byClient[cliKey].val += d.tenencia;
-    byClient[cliKey].pnlUsd += d.pnlUsd;
-    byClient[cliKey].weightedDays += d.tenencia * d.dias;
-
     const effT = getEffectiveTicker(d);
-    if (!byTicker[effT]) byTicker[effT] = { ticker: effT, cost: 0, val: 0, pnlUsd: 0 };
-    byTicker[effT].cost += d.costo;
-    byTicker[effT].val += d.tenencia;
-    byTicker[effT].pnlUsd += d.pnlUsd;
 
-    if (!byProd[adv]) byProd[adv] = { asesor: adv, cost: 0, val: 0, pnlUsd: 0 };
-    byProd[adv].cost += d.costo;
-    byProd[adv].val += d.tenencia;
-    byProd[adv].pnlUsd += d.pnlUsd;
+    totalPortfolioAum += d.tenencia;
+
+    // Track total AUM per client for % of portfolio with Beta
+    if (!byClientCedear[cliKey]) {
+      byClientCedear[cliKey] = {
+        key: cliKey, comId: d.comId, cuenta: d.cuenta, asesor: adv,
+        aumTotal: 0, cedearUsd: 0, dollarBeta: 0, dollarVol: 0,
+        topHighBetaTicker: '', topHighBetaVal: 0
+      };
+    }
+    byClientCedear[cliKey].aumTotal += d.tenencia;
+
+    // Only CEDEARs / ETFs have equity market Beta vs S&P 500
+    if (d.clase === 'CEDEARs / ETFs') {
+      const risk = getCedearRiskMetrics(effT);
+      const posDollarBeta = d.tenencia * risk.beta;
+      const posDollarVol = d.tenencia * (risk.vol / 100);
+
+      totalCedearUsd += d.tenencia;
+      cedearDollarBetaSum += posDollarBeta;
+      cedearDollarVolSum += posDollarVol;
+      cedearWeightedVolPctSum += d.tenencia * risk.vol;
+
+      byClientCedear[cliKey].cedearUsd += d.tenencia;
+      byClientCedear[cliKey].dollarBeta += posDollarBeta;
+      byClientCedear[cliKey].dollarVol += posDollarVol;
+
+      if (risk.beta >= 1.25 && d.tenencia > byClientCedear[cliKey].topHighBetaVal) {
+        byClientCedear[cliKey].topHighBetaVal = d.tenencia;
+        byClientCedear[cliKey].topHighBetaTicker = effT;
+      }
+
+      if (!byCedearTicker[effT]) {
+        byCedearTicker[effT] = { ticker: effT, usd: 0, beta: risk.beta, vol: risk.vol, dollarBeta: 0 };
+      }
+      byCedearTicker[effT].usd += d.tenencia;
+      byCedearTicker[effT].dollarBeta += posDollarBeta;
+    }
+
+    // P&L aggregation
+    if (d.hasValidPnl && (!excludeOutliers || (d.pnlPct <= 500 && d.pnlPct >= -90))) {
+      if (!byClientPnl[cliKey]) {
+        byClientPnl[cliKey] = { key: cliKey, comId: d.comId, cuenta: d.cuenta, asesor: adv, cost: 0, val: 0, pnlUsd: 0, weightedDays: 0 };
+      }
+      byClientPnl[cliKey].cost += d.costo;
+      byClientPnl[cliKey].val += d.tenencia;
+      byClientPnl[cliKey].pnlUsd += d.pnlUsd;
+      byClientPnl[cliKey].weightedDays += d.tenencia * d.dias;
+
+      if (!byTicker[effT]) byTicker[effT] = { ticker: effT, cost: 0, val: 0, pnlUsd: 0 };
+      byTicker[effT].cost += d.costo;
+      byTicker[effT].val += d.tenencia;
+      byTicker[effT].pnlUsd += d.pnlUsd;
+
+      if (!byProd[adv]) byProd[adv] = { asesor: adv, cost: 0, val: 0, pnlUsd: 0 };
+      byProd[adv].cost += d.costo;
+      byProd[adv].val += d.tenencia;
+      byProd[adv].pnlUsd += d.pnlUsd;
+    }
   }
 
-  const cliList = Object.values(byClient).map(c => ({
+  // Render BLOQUE A: Client P&L Table
+  const pnlList = Object.values(byClientPnl).map(c => ({
     ...c,
     pnlPct: c.cost > 0 ? (c.pnlUsd / c.cost) * 100 : 0,
     diasPond: c.val > 0 ? Math.round(c.weightedDays / c.val) : 0
   }));
 
-  cliList.sort((a, b) => {
-    if (clientSortMode === 'pnl_usd_asc') return a.pnlUsd - b.pnlUsd;
-    if (clientSortMode === 'pnl_pct_desc') return b.pnlPct - a.pnlPct;
-    if (clientSortMode === 'pnl_pct_asc') return a.pnlPct - b.pnlPct;
-    if (clientSortMode === 'dias_desc') return b.diasPond - a.diasPond;
+  pnlList.sort((a, b) => {
+    if (pnlSortMode === 'pnl_usd_asc') return a.pnlUsd - b.pnlUsd;
+    if (pnlSortMode === 'pnl_pct_desc') return b.pnlPct - a.pnlPct;
+    if (pnlSortMode === 'pnl_pct_asc') return a.pnlPct - b.pnlPct;
+    if (pnlSortMode === 'dias_desc') return b.diasPond - a.diasPond;
     return b.pnlUsd - a.pnlUsd;
   });
 
-  document.getElementById('tbody-pnl-clientes').innerHTML = cliList.slice(0, 100).map(c => `
+  document.getElementById('tbody-pnl-clientes').innerHTML = pnlList.slice(0, 100).map(c => `
     <tr class="hover:bg-slate-50">
       <td class="py-2 px-3 font-mono text-slate-600">${escapeHtml(c.comId)}</td>
       <td class="py-2 px-3 font-semibold text-slate-900 truncate max-w-[180px]">${escapeHtml(c.cuenta)}</td>
@@ -3631,6 +3867,80 @@ function renderPnLTab() {
       <td class="py-1.5 px-2 font-semibold text-slate-800 truncate max-w-[140px]">${escapeHtml(p.asesor)}</td>
       <td class="py-1.5 px-2 text-right mono font-bold ${p.pnlUsd >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtSignedUSD(p.pnlUsd)}</td>
       <td class="py-1.5 px-2 text-right mono ${p.pnlPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtSignedPct(p.pnlPct)}</td>
+    </tr>
+  `).join('');
+
+  // Render BLOQUE B: CEDEAR-Only Beta & Volatility in USD
+  const avgCedBeta = totalCedearUsd > 0 ? cedearDollarBetaSum / totalCedearUsd : 0;
+  const avgCedVolPct = totalCedearUsd > 0 ? cedearWeightedVolPctSum / totalCedearUsd : 0;
+  const coveragePct = totalPortfolioAum > 0 ? (totalCedearUsd / totalPortfolioAum) * 100 : 0;
+
+  const badgeEl = document.getElementById('badge-cedear-beta');
+  if (badgeEl) badgeEl.textContent = totalCedearUsd > 0 ? `β ${avgCedBeta.toFixed(2)}` : 'β·USD';
+
+  const cedClientsFiltered = Object.values(byClientCedear)
+    .filter(c => c.cedearUsd >= cedMinUsd && c.cedearUsd > 0)
+    .map(c => ({
+      ...c,
+      cedearBeta: c.cedearUsd > 0 ? c.dollarBeta / c.cedearUsd : 0,
+      cedearSharePct: c.aumTotal > 0 ? (c.cedearUsd / c.aumTotal) * 100 : 0
+    }));
+
+  cedClientsFiltered.sort((a, b) => {
+    if (cedSortMode === 'dollar_vol_desc') return b.dollarVol - a.dollarVol;
+    if (cedSortMode === 'beta_desc') return b.cedearBeta - a.cedearBeta || b.cedearUsd - a.cedearUsd;
+    if (cedSortMode === 'ced_usd_desc') return b.cedearUsd - a.cedearUsd;
+    return b.dollarBeta - a.dollarBeta;
+  });
+
+  document.getElementById('ced-kpi-aum').textContent = fmtUSD(totalCedearUsd);
+  document.getElementById('ced-kpi-coverage').textContent = `${coveragePct.toFixed(1)}% del AUM total tiene beta (CEDEARs)`;
+  document.getElementById('ced-kpi-dollar-beta').textContent = fmtUSD(cedearDollarBetaSum);
+  document.getElementById('ced-kpi-beta').textContent = `Beta pond. tramo CEDEAR: ${avgCedBeta.toFixed(2)} β`;
+  document.getElementById('ced-kpi-dollar-vol').textContent = `±${fmtUSD(cedearDollarVolSum)} / año`;
+  document.getElementById('ced-kpi-vol').textContent = `Volatilidad pond. CEDEARs: ${avgCedVolPct.toFixed(1)}%`;
+  document.getElementById('ced-kpi-highbeta').textContent = `${cedClientsFiltered.length} cuentas`;
+  document.getElementById('ced-kpi-highbeta-pct').textContent = `Con stock CEDEAR ≥ ${fmtUSD(cedMinUsd)}`;
+
+  document.getElementById('tbody-cedears-clientes').innerHTML = cedClientsFiltered.slice(0, 100).map(c => {
+    const betaBadgeCls = c.cedearBeta >= 1.40
+      ? 'bg-rose-100 text-rose-800'
+      : (c.cedearBeta >= 1.10 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+    const rotTk = c.topHighBetaTicker || 'SPY';
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="py-2 px-2.5">
+          <div class="font-semibold text-slate-900 truncate max-w-[155px]">${escapeHtml(c.cuenta)}</div>
+          <div class="text-[10px] font-mono text-slate-400 truncate max-w-[155px]">#${escapeHtml(c.comId)} · ${escapeHtml(c.asesor)}</div>
+        </td>
+        <td class="py-2 px-2 text-right mono text-slate-600 whitespace-nowrap">${fmtUSD(c.aumTotal)}</td>
+        <td class="py-2 px-2 text-right mono font-semibold text-slate-900 whitespace-nowrap">${fmtUSD(c.cedearUsd)}</td>
+        <td class="py-2 px-2 text-right mono text-slate-500 whitespace-nowrap">${c.cedearSharePct.toFixed(0)}%</td>
+        <td class="py-2 px-2 text-right mono whitespace-nowrap">
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${betaBadgeCls}">${c.cedearBeta.toFixed(2)} β</span>
+        </td>
+        <td class="py-2 px-2 text-right mono font-extrabold text-purple-800 bg-purple-50/40 whitespace-nowrap">${fmtUSD(c.dollarBeta)}</td>
+        <td class="py-2 px-2 text-right mono text-amber-700 font-semibold whitespace-nowrap">±${fmtUSD(c.dollarVol)}</td>
+        <td class="py-2 px-2 text-center whitespace-nowrap">
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="openClientModal('${escapeAttr(c.key)}')" class="text-[11px] text-sky-600 hover:underline font-semibold">Ver</button>
+            <button type="button" onclick="document.getElementById('filter-cliente').value='${escapeAttr(c.comId)}'; applyFilters(); triggerQuickRotation('${escapeAttr(rotTk)}', 'CEDEAR SPDR S&P 500 (SPY)', 'Reducir exposición beta en dólares en CEDEARs consolidando posiciones volátiles hacia S&P 500 (SPY).')" class="text-[11px] text-purple-700 hover:underline font-semibold">Rotar</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const cedList = Object.values(byCedearTicker).sort((a, b) => b.dollarBeta - a.dollarBeta);
+  document.getElementById('tbody-cedears-beta').innerHTML = cedList.slice(0, 60).map(t => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-2 px-2 font-bold font-mono text-[#00235D] whitespace-nowrap">${escapeHtml(t.ticker)}</td>
+      <td class="py-2 px-2 text-right mono whitespace-nowrap">${fmtUSD(t.usd)}</td>
+      <td class="py-2 px-2 text-right mono font-semibold whitespace-nowrap ${t.beta >= 1.40 ? 'text-rose-600' : 'text-slate-700'}">${t.beta.toFixed(2)}</td>
+      <td class="py-2 px-2 text-right mono font-bold text-purple-800 whitespace-nowrap">${fmtUSD(t.dollarBeta)}</td>
+      <td class="py-2 px-2 text-center whitespace-nowrap">
+        <button type="button" onclick="triggerQuickRotation('${escapeAttr(t.ticker)}', 'CEDEAR SPDR S&P 500 (SPY)', 'Reducir exposición en ${escapeAttr(t.ticker)} (Beta ${t.beta.toFixed(2)}) hacia S&P 500 (SPY) para bajar volatilidad.')" class="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded font-semibold">Rotar</button>
+      </td>
     </tr>
   `).join('');
 }
@@ -3731,17 +4041,28 @@ async function fetchData912Market() {
   }));
 
   let merged = batches.flat();
+  // Deduplicate: keep ONLY the USD/MEP ("D") quote and suppress the ARS ("pesos") counterpart
+  const hasDVersion = new Set();
+  for (const item of merged) {
+    const s = String(item.symbol || '').toUpperCase();
+    if (s.endsWith('D') && s.length >= 4) {
+      hasDVersion.add(s.slice(0, -1));
+      if (s.length === 5 && /\d/.test(s)) hasDVersion.add(s.slice(0, -1) + 'O');
+    }
+  }
+  merged = merged.filter(item => {
+    const s = String(item.symbol || '').toUpperCase();
+    if (s.endsWith('D')) return true;
+    // Exclude peso counterpart if D version exists or if it is a non-D duplicate of a portfolio D asset
+    if (hasDVersion.has(s)) return false;
+    return false; // Strictly keep ONLY USD/MEP ("D") species in live market table
+  });
+
   if (cat === 'portfolio_top') {
-    // Prioritize MEP ("D") quotes matching portfolio holdings
     const seen = new Set();
     merged = merged
       .filter(x => x.portUsd > 0)
-      .sort((a, b) => {
-        const aIsD = a.symbol.endsWith('D') ? 1 : 0;
-        const bIsD = b.symbol.endsWith('D') ? 1 : 0;
-        if (b.portUsd !== a.portUsd) return b.portUsd - a.portUsd;
-        return bIsD - aIsD;
-      })
+      .sort((a, b) => b.portUsd - a.portUsd)
       .filter(x => {
         const baseKey = x.origRef || x.symbol;
         if (seen.has(baseKey)) return false;
@@ -3750,12 +4071,8 @@ async function fetchData912Market() {
       })
       .slice(0, 45);
   } else {
-    // In panel view, show MEP ("D") species first, then pesos
     merged.sort((a, b) => {
-      const aIsD = a.symbol.endsWith('D') ? 1 : 0;
-      const bIsD = b.symbol.endsWith('D') ? 1 : 0;
       if (b.portUsd !== a.portUsd) return b.portUsd - a.portUsd;
-      if (bIsD !== aIsD) return bIsD - aIsD;
       return (b.v || 0) - (a.v || 0);
     });
   }
@@ -4016,10 +4333,11 @@ function ingestCouponsMatrix(matrix, fileName) {
 
   for (let r = 1; r < matrix.length; r++) {
     const row = matrix[r];
-    if (!row || row.length === 0) continue;
+    if (!row || row.length === 0 || isTotalSummaryRow(row)) continue;
 
     const comVal = row[iCom];
     if (comVal === null || comVal === '') continue;
+    if (/^total\b/i.test(String(comVal).trim())) continue;
     const comId = isNaN(Number(comVal)) ? String(comVal).trim() : String(Math.round(Number(comVal)));
 
     const fecha = iFecha !== -1 ? normalizeExcelDate(row[iFecha]) : '';
@@ -4143,6 +4461,7 @@ function onCouponDescFilterChange() {
   }
   renderCouponsTab();
   renderOpportunitiesTab();
+  renderOnCurveMap();
 }
 
 function selectCouponEvent(desc) {
@@ -4450,7 +4769,12 @@ const DAILY_QUOTES = [
   "Mientras llega la indicada.....",
   "Fumo?",
   "No quiero chinos",
-  "Caja de puntas? que es ese objeto misterioso?"
+  "Caja de puntas? que es ese objeto misterioso?",
+  "La pólvora ya está inventada",
+  "Tóquenlo, es de carne y hueso",
+  "No te quiero vender espejitos de colores",
+  "Dame números batata",
+  "Que carrytrade podemos hacer?"
 ];
 
 let CURRENT_QUOTE_IDX = Math.floor(Math.random() * DAILY_QUOTES.length);
@@ -4602,6 +4926,366 @@ function exportOpportunitiesCSV() {
   const a = document.createElement('a');
   a.href = url; a.download = 'oportunidades_prioritarias_mes.csv'; a.click();
   URL.revokeObjectURL(url);
+}
+
+// ============================================================================
+// 9. CEDEAR BETA DICTIONARY, YAHOO FINANCE FETCHER & INTERACTIVE ON CURVE MAP
+// ============================================================================
+const CEDEAR_RISK_MAP = {
+  'SPY':  { beta: 1.00, vol: 15.5, sector: 'Índice S&P 500' },
+  'DIA':  { beta: 0.88, vol: 14.0, sector: 'Índice Dow Jones' },
+  'QQQ':  { beta: 1.18, vol: 20.5, sector: 'Índice Nasdaq 100' },
+  'TQQQ': { beta: 3.45, vol: 61.0, sector: 'ETF Apalancado 3x' },
+  'IWM':  { beta: 1.15, vol: 21.0, sector: 'Small Caps USA' },
+  'EWZ':  { beta: 1.12, vol: 27.5, sector: 'ETF Brasil' },
+  'EEM':  { beta: 0.92, vol: 18.5, sector: 'Mercados Emergentes' },
+  'GLD':  { beta: 0.12, vol: 14.5, sector: 'Oro / Refugio' },
+  'SLV':  { beta: 0.35, vol: 26.0, sector: 'Plata / Metales' },
+  'XLE':  { beta: 0.95, vol: 24.0, sector: 'Energía USA' },
+  'XLF':  { beta: 1.05, vol: 19.0, sector: 'Financiero USA' },
+  'ARKK': { beta: 1.75, vol: 42.0, sector: 'Innovación / High Beta' },
+  'IBIT': { beta: 1.65, vol: 52.0, sector: 'Crypto / Bitcoin ETF' },
+  'ETHA': { beta: 1.75, vol: 58.0, sector: 'Crypto / Ethereum ETF' },
+  'MSTR': { beta: 2.65, vol: 78.0, sector: 'Crypto Proxy / Software' },
+  'COIN': { beta: 2.35, vol: 68.0, sector: 'Crypto Exchange' },
+  'TSLA': { beta: 2.10, vol: 54.0, sector: 'Autos / Tech Agresiva' },
+  'NVDA': { beta: 1.72, vol: 46.0, sector: 'Semiconductores / IA' },
+  'AMD':  { beta: 1.68, vol: 45.0, sector: 'Semiconductores' },
+  'MU':   { beta: 1.55, vol: 43.0, sector: 'Semiconductores / Memoria' },
+  'AVGO': { beta: 1.35, vol: 35.0, sector: 'Semiconductores' },
+  'ASML': { beta: 1.32, vol: 33.0, sector: 'Semiconductores' },
+  'PLTR': { beta: 1.95, vol: 55.0, sector: 'Software / IA' },
+  'NFLX': { beta: 1.30, vol: 34.0, sector: 'Streaming / Tech' },
+  'META': { beta: 1.28, vol: 33.0, sector: 'Big Tech' },
+  'AMZN': { beta: 1.22, vol: 29.0, sector: 'Big Tech / Consumo' },
+  'GOOGL':{ beta: 1.12, vol: 26.5, sector: 'Big Tech' },
+  'AAPL': { beta: 1.15, vol: 24.0, sector: 'Big Tech' },
+  'MSFT': { beta: 1.02, vol: 22.0, sector: 'Big Tech / Calidad' },
+  'MELI': { beta: 1.52, vol: 40.0, sector: 'E-Commerce Latam' },
+  'NU':   { beta: 1.48, vol: 42.0, sector: 'Fintech Latam' },
+  'VIST': { beta: 1.35, vol: 38.0, sector: 'Energía / Vaca Muerta' },
+  'GLOB': { beta: 1.38, vol: 37.0, sector: 'IT Services Latam' },
+  'DESP': { beta: 1.40, vol: 41.0, sector: 'Turismo Latam' },
+  'PBR':  { beta: 1.10, vol: 32.0, sector: 'Energía Brasil' },
+  'VALE': { beta: 1.05, vol: 30.0, sector: 'Minería Brasil' },
+  'BABA': { beta: 1.15, vol: 38.0, sector: 'Tech China' },
+  'BRKB': { beta: 0.78, vol: 15.0, sector: 'Conglomerado / Value' },
+  'KO':   { beta: 0.55, vol: 13.5, sector: 'Consumo Defensivo' },
+  'PEP':  { beta: 0.54, vol: 14.0, sector: 'Consumo Defensivo' },
+  'PG':   { beta: 0.52, vol: 14.0, sector: 'Consumo Defensivo' },
+  'WMT':  { beta: 0.58, vol: 15.5, sector: 'Retail Defensivo' },
+  'MCD':  { beta: 0.65, vol: 15.5, sector: 'Consumo / Franquicias' },
+  'JNJ':  { beta: 0.50, vol: 13.5, sector: 'Salud / Defensivo' },
+  'UNH':  { beta: 0.62, vol: 18.0, sector: 'Salud' },
+  'PFE':  { beta: 0.60, vol: 19.5, sector: 'Farmacéutica' },
+  'V':    { beta: 0.92, vol: 18.5, sector: 'Pagos / Calidad' },
+  'MA':   { beta: 0.95, vol: 19.0, sector: 'Pagos / Calidad' },
+  'JPM':  { beta: 1.05, vol: 21.0, sector: 'Banca USA' },
+  'BAC':  { beta: 1.18, vol: 24.5, sector: 'Banca USA' },
+  'XOM':  { beta: 0.85, vol: 22.0, sector: 'Energía Integrada' },
+  'CVX':  { beta: 0.82, vol: 21.0, sector: 'Energía Integrada' },
+  'B':    { beta: 0.45, vol: 27.0, sector: 'Minería Oro' },
+  'GOLD': { beta: 0.45, vol: 27.0, sector: 'Minería Oro' }
+};
+
+try {
+  const savedYf = JSON.parse(localStorage.getItem('ifa_yf_beta_cache') || '{}');
+  Object.entries(savedYf).forEach(([tk, val]) => {
+    if (val && typeof val.beta === 'number') {
+      CEDEAR_RISK_MAP[tk] = { ...(CEDEAR_RISK_MAP[tk] || { sector: 'Renta Variable USA' }), ...val, live: true };
+    }
+  });
+} catch (e) {}
+
+function getCedearRiskMetrics(tickerRaw) {
+  const t = String(tickerRaw || '').trim().toUpperCase().replace(/D$/, '');
+  if (CEDEAR_RISK_MAP[t]) return CEDEAR_RISK_MAP[t];
+  return { beta: 1.10, vol: 26.0, sector: 'Renta Variable USA' };
+}
+
+function mapCedearToUsTicker(tk) {
+  const clean = String(tk || '').trim().toUpperCase().replace(/D$/, '');
+  const overrides = { 'BRKB': 'BRK-B', 'BFB': 'BF-B', 'B': 'GOLD', 'NOKA': 'NOK', 'TEN': 'TS' };
+  return overrides[clean] || clean;
+}
+
+async function fetchYahooDailyCloses(usSymbol) {
+  const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(usSymbol)}?range=1y&interval=1d`;
+  const urls = [
+    `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+    targetUrl
+  ];
+  for (const u of urls) {
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 7000);
+      const resp = await fetch(u, { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const res = data && data.chart && data.chart.result && data.chart.result[0];
+      if (!res || !res.timestamp || !res.indicators || !res.indicators.quote) continue;
+      const closes = res.indicators.quote[0].close || [];
+      const ts = res.timestamp;
+      const map = new Map();
+      for (let i = 0; i < ts.length; i++) {
+        if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
+          const dayKey = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+          map.set(dayKey, Number(closes[i]));
+        }
+      }
+      if (map.size >= 60) return map;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function computeBetaAndVolatility(assetMap, spyMap) {
+  const commonDays = [...assetMap.keys()].filter(d => spyMap.has(d)).sort();
+  if (commonDays.length < 40) return null;
+  const rAsset = [], rSpy = [];
+  for (let i = 1; i < commonDays.length; i++) {
+    const pA0 = assetMap.get(commonDays[i - 1]), pA1 = assetMap.get(commonDays[i]);
+    const pS0 = spyMap.get(commonDays[i - 1]), pS1 = spyMap.get(commonDays[i]);
+    if (pA0 > 0 && pA1 > 0 && pS0 > 0 && pS1 > 0) {
+      rAsset.push((pA1 - pA0) / pA0);
+      rSpy.push((pS1 - pS0) / pS0);
+    }
+  }
+  const n = rAsset.length;
+  if (n < 30) return null;
+  const meanA = rAsset.reduce((s, x) => s + x, 0) / n;
+  const meanS = rSpy.reduce((s, x) => s + x, 0) / n;
+  let cov = 0, varS = 0, varA = 0;
+  for (let i = 0; i < n; i++) {
+    const dA = rAsset[i] - meanA, dS = rSpy[i] - meanS;
+    cov += dA * dS; varS += dS * dS; varA += dA * dA;
+  }
+  return {
+    beta: Math.round((varS > 0 ? cov / varS : 1.0) * 100) / 100,
+    vol: Math.round(Math.sqrt(varA / (n - 1)) * Math.sqrt(252) * 1000) / 10
+  };
+}
+
+async function fetchYahooFinanceBetas() {
+  const btn = document.getElementById('btn-fetch-yf-beta');
+  const statusEl = document.getElementById('yf-beta-status');
+  const cedTotals = {};
+  for (let i = 0; i < FILTERED_DATA.length; i++) {
+    const d = FILTERED_DATA[i];
+    if (d.clase === 'CEDEARs / ETFs') {
+      const tk = getEffectiveTicker(d).replace(/D$/, '');
+      cedTotals[tk] = (cedTotals[tk] || 0) + d.tenencia;
+    }
+  }
+  const topTickers = Object.entries(cedTotals).sort((a, b) => b[1] - a[1]).slice(0, 25).map(x => x[0]);
+  if (topTickers.length === 0) { showToast('No hay CEDEARs en la vista filtrada actual'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = `<span class="animate-pulse">⏳ Consultando Yahoo Finance...</span>`;
+  statusEl.textContent = `Descargando series históricas 1Y de SPY y ${topTickers.length} CEDEARs desde Yahoo Finance...`;
+
+  const spyMap = await fetchYahooDailyCloses('SPY');
+  if (!spyMap) {
+    btn.disabled = false;
+    btn.innerHTML = `<span>📡 Actualizar Beta Online (Yahoo)</span>`;
+    statusEl.textContent = 'No se pudo conectar con Yahoo Finance (bloqueo de red/CORS). Usando matriz base calibrada.';
+    showToast('Sin conexión directa a Yahoo Finance; usando tabla local');
+    return;
+  }
+
+  const cacheObj = JSON.parse(localStorage.getItem('ifa_yf_beta_cache') || '{}');
+  let updatedCount = 0;
+  for (let i = 0; i < topTickers.length; i += 5) {
+    const batch = topTickers.slice(i, i + 5);
+    await Promise.all(batch.map(async (tk) => {
+      if (tk === 'SPY') {
+        const v = computeBetaAndVolatility(spyMap, spyMap)?.vol || 15.5;
+        CEDEAR_RISK_MAP['SPY'] = { ...(CEDEAR_RISK_MAP['SPY'] || { sector: 'Índice S&P 500' }), beta: 1.00, vol: v, live: true };
+        cacheObj['SPY'] = { beta: 1.00, vol: v };
+        updatedCount++;
+        return;
+      }
+      const aMap = await fetchYahooDailyCloses(mapCedearToUsTicker(tk));
+      if (aMap) {
+        const stats = computeBetaAndVolatility(aMap, spyMap);
+        if (stats) {
+          CEDEAR_RISK_MAP[tk] = { ...(CEDEAR_RISK_MAP[tk] || { sector: 'Renta Variable USA' }), beta: stats.beta, vol: stats.vol, live: true };
+          cacheObj[tk] = { beta: stats.beta, vol: stats.vol };
+          updatedCount++;
+        }
+      }
+    }));
+  }
+
+  localStorage.setItem('ifa_yf_beta_cache', JSON.stringify(cacheObj));
+  btn.disabled = false;
+  btn.innerHTML = `<span>✅ Beta Yahoo Actualizado (${updatedCount})</span>`;
+  statusEl.textContent = `Beta OLS (1Y vs SPY) y Volatilidad actualizados desde Yahoo Finance para ${updatedCount} CEDEARs.`;
+  renderPnLTab();
+  showToast(`Beta y Volatilidad actualizados online (${updatedCount} CEDEARs)`);
+}
+
+// ============================================================================
+// 10. CRUCE DE ONs: MI TENENCIA (USD) VS VOLUMEN DE MERCADO (VARIANTE D)
+// ============================================================================
+function toOnDVariant(tkRaw) {
+  const s = String(tkRaw || '').trim().toUpperCase().replace(/\.$/, '');
+  if (!s) return '';
+  if (s.endsWith('D') && s.length >= 4) return s;
+  if (s.endsWith('O') && s.length === 5 && /\d/.test(s)) return s.slice(0, 4) + 'D';
+  if (/^(AL|GD|AE|AO|AN)\d{2}$/.test(s)) return s + 'D';
+  if (s.startsWith('BPO')) return s + 'D';
+  return s.endsWith('D') ? s : s + 'D';
+}
+
+const DEFAULT_ON_MARKET_ITEMS_D = [
+  { ticker: 'IRCPD', name: 'ON IRSA 8.00% 2035',          vol: 2450000, price: 100.8 },
+  { ticker: 'YM34D', name: 'ON YPF 8.25% 2034',           vol: 2180000, price: 101.4 },
+  { ticker: 'YMCXD', name: 'ON YPF 8.75% 2031',           vol: 1920000, price: 103.8 },
+  { ticker: 'VSCVD', name: 'ON Vista Energy 8.50% 2033',  vol: 1640000, price: 103.2 },
+  { ticker: 'TLCPD', name: 'ON Telecom 9.25% 2033',       vol: 1410000, price: 103.7 },
+  { ticker: 'TLCMD', name: 'ON Telecom 9.50% 2031',       vol: 1290000, price: 104.5 },
+  { ticker: 'DNCAD', name: 'ON Edenor 9.50% 2033',        vol: 1150000, price: 101.9 },
+  { ticker: 'ARC1D', name: 'ON AA2000 8.50% 2031',        vol: 1080000, price: 103.1 },
+  { ticker: 'VSCRD', name: 'ON Vista Energy Cl.26 2031',  vol: 990000,  price: 101.5 },
+  { ticker: 'VSCXD', name: 'ON Vista Energy 7.875% 2038', vol: 920000,  price: 98.4  },
+  { ticker: 'PLC7D', name: 'ON Pluspetrol 7.55% 2037',    vol: 860000,  price: 97.8  },
+  { ticker: 'RUCDD', name: 'ON MSU Energy 9.75% 2030',    vol: 810000,  price: 103.2 },
+  { ticker: 'YM44D', name: 'ON YPF 7.55% 2035',           vol: 760000,  price: 98.6  },
+  { ticker: 'TSC4D', name: 'ON TGS 7.75% 2035',           vol: 710000,  price: 100.5 },
+  { ticker: 'PLC4D', name: 'ON Pluspetrol 8.50% 2032',    vol: 670000,  price: 104.0 },
+  { ticker: 'MCC3D', name: 'ON Pecom Energía 2030',       vol: 620000,  price: 101.8 },
+  { ticker: 'YFCJD', name: 'ON YPF Luz 7.875% 2032',      vol: 580000,  price: 101.6 },
+  { ticker: 'PN35D', name: 'ON Pan American Energy 2029', vol: 540000,  price: 103.5 },
+  { ticker: 'PLC5D', name: 'ON Pluspetrol 8.125% 2031',   vol: 510000,  price: 103.0 },
+  { ticker: 'MGCMD', name: 'ON Pampa Energía 7.95% 2031', vol: 480000,  price: 102.4 },
+  { ticker: 'MGCOD', name: 'ON Pampa Energía 7.875% 2034',vol: 440000,  price: 101.2 },
+  { ticker: 'MGCRD', name: 'ON Pampa Energía 7.75% 2037', vol: 410000,  price: 99.2  },
+  { ticker: 'DNC3D', name: 'ON Edenor 9.75% 2027',        vol: 390000,  price: 102.8 },
+  { ticker: 'IRCFD', name: 'ON IRSA 8.75% 2028',          vol: 360000,  price: 103.4 },
+  { ticker: 'CP34D', name: 'ON Central Puerto 8.00% 2031',vol: 340000,  price: 102.0 },
+  { ticker: 'CS38D', name: 'ON Celulosa / Sector 2029', vol: 315000,  price: 99.5  },
+  { ticker: 'TGSND', name: 'ON TGS 6.75% 2027',           vol: 290000,  price: 101.1 },
+  { ticker: 'PAMPD', name: 'ON Pampa 7.50% 2027',         vol: 270000,  price: 101.9 },
+  { ticker: 'VSCND', name: 'ON Vista 7.625% 2029',        vol: 250000,  price: 101.6 },
+  { ticker: 'YMCRD', name: 'ON YPF 8.50% 2029',           vol: 235000,  price: 103.6 }
+];
+
+let ON_MARKET_ITEMS = JSON.parse(JSON.stringify(DEFAULT_ON_MARKET_ITEMS_D));
+
+async function syncUnifiedOnsMonitor() {
+  const arr = await fetchJsonWithCorsFallback('https://data912.com/live/arg_corp');
+  if (!arr || arr.length === 0) {
+    renderOnCurveMap();
+    showToast('Sin respuesta de Data912; mostrando volumen de referencia (D)');
+    return;
+  }
+  const byD = new Map();
+  ON_MARKET_ITEMS.forEach(item => {
+    const dSym = toOnDVariant(item.ticker);
+    byD.set(dSym, { ...item, ticker: dSym });
+  });
+
+  arr.forEach(item => {
+    const s = String(item.symbol || '').toUpperCase().trim();
+    if (!s.endsWith('D')) return; // Siempre variante en D
+    const vol = Number(item.v) || 0;
+    const px = Number(item.c) || 0;
+    const existing = byD.get(s);
+    if (existing) {
+      existing.vol = vol;
+      if (px > 0) existing.price = px;
+    } else if (vol > 0 || px > 0) {
+      byD.set(s, { ticker: s, name: `ON ${s}`, vol, price: px || 100 });
+    }
+  });
+
+  ON_MARKET_ITEMS = [...byD.values()];
+  renderOnCurveMap();
+  showToast('Volumen y precios actualizados tomando siempre variante en D');
+}
+
+function renderOnCurveMap() {
+  const tbody = document.getElementById('tbody-on-curve-matrix');
+  if (!tbody) return;
+
+  // 1. User holdings in ONs mapped always to D variant
+  const heldMap = new Map();
+  const originTickerByD = new Map();
+  for (let i = 0; i < FILTERED_DATA.length; i++) {
+    const d = FILTERED_DATA[i];
+    if (d.clase !== 'Obligaciones Negociables (ON)') continue;
+    const rawTk = getEffectiveTicker(d).toUpperCase().replace(/\.$/, '');
+    const dSym = toOnDVariant(rawTk);
+    if (!dSym) continue;
+    if (!heldMap.has(dSym)) {
+      heldMap.set(dSym, { ticker: dSym, name: getEffectiveInstrument(d), myUsd: 0 });
+      originTickerByD.set(dSym, rawTk);
+    }
+    heldMap.get(dSym).myUsd += d.tenencia;
+  }
+
+  // 2. Market volume map (siempre variante en D)
+  const volMap = new Map();
+  ON_MARKET_ITEMS.forEach(item => {
+    const dSym = toOnDVariant(item.ticker);
+    volMap.set(dSym, {
+      ticker: dSym,
+      name: item.name,
+      vol: Number(item.vol) || 0,
+      price: Number(item.price) || 100
+    });
+  });
+
+  const allDSyms = [...new Set([...heldMap.keys(), ...volMap.keys()])];
+  const sortedByVol = allDSyms
+    .map(dSym => ({
+      ticker: dSym,
+      origTicker: originTickerByD.get(dSym) || dSym,
+      name: heldMap.get(dSym)?.name || volMap.get(dSym)?.name || `ON ${dSym}`,
+      myUsd: heldMap.get(dSym)?.myUsd || 0,
+      vol: volMap.get(dSym)?.vol || 0,
+      price: volMap.get(dSym)?.price || 100
+    }))
+    .sort((a, b) => b.vol - a.vol);
+
+  const volRankMap = new Map();
+  sortedByVol.forEach((x, idx) => volRankMap.set(x.ticker, idx + 1));
+
+  // Combine top held ONs + top volume ONs, sorted primarily by user's holding descending, then market volume descending
+  const topVolSet = new Set(sortedByVol.slice(0, 30).map(x => x.ticker));
+  const combined = sortedByVol.filter(x => x.myUsd > 0 || topVolSet.has(x.ticker));
+  combined.sort((a, b) => (b.myUsd - a.myUsd) || (b.vol - a.vol));
+
+  const rows = combined.slice(0, 50);
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No hay ONs para mostrar con el filtro actual.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map((item, idx) => {
+    const rank = volRankMap.get(item.ticker) || '-';
+    const isTopVol = typeof rank === 'number' && rank <= 15;
+    return `
+      <tr class="hover:bg-slate-50 ${item.myUsd > 0 ? 'bg-sky-50/40' : ''}">
+        <td class="py-1.5 px-2.5 mono text-slate-400 font-bold whitespace-nowrap">${idx + 1}</td>
+        <td class="py-1.5 px-2.5 font-bold font-mono text-[#00235D] whitespace-nowrap">${escapeHtml(item.ticker)}</td>
+        <td class="py-1.5 px-2.5 text-slate-700 truncate max-w-[240px]">${escapeHtml(item.name)}</td>
+        <td class="py-1.5 px-2.5 text-right mono font-bold ${item.myUsd > 0 ? 'text-emerald-700' : 'text-slate-300'} whitespace-nowrap">${item.myUsd > 0 ? fmtUSD(item.myUsd) : '$ 0'}</td>
+        <td class="py-1.5 px-2.5 text-right mono text-slate-700 whitespace-nowrap">${Math.round(item.vol || 0).toLocaleString('es-AR')}</td>
+        <td class="py-1.5 px-2.5 text-center mono whitespace-nowrap">
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isTopVol ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'}">#${rank}</span>
+        </td>
+        <td class="py-1.5 px-2.5 text-center whitespace-nowrap">
+          <button type="button" onclick="triggerQuickRotation('${escapeAttr(item.origTicker)}', '', 'Rotar posición en ${escapeAttr(item.ticker)}.')" class="text-[11px] text-[#009FE3] hover:underline font-semibold">
+            Rotar →
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 </script>
 </body>
