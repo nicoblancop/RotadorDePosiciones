@@ -3448,9 +3448,12 @@ function renderLiquidityTab() {
         <td class="py-2 px-2.5 text-right mono ${c.mmArs > 0 ? 'text-indigo-600 font-semibold' : 'text-slate-300'}">${fmtUSD(c.mmArs)}</td>
         <td class="py-2 px-2.5 text-right mono font-bold text-slate-900">${fmtUSD(c.total)}</td>
         <td class="py-2 px-2.5 text-center">
-          <button type="button" onclick="triggerQuickRotation('${escapeAttr(mainTicker)}', 'FCI Corporativo (BAHUSD)', 'Optimizar liquidez disponible para capturar mayor devengamiento diario.')" class="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-0.5 rounded">
-            Rotar
-          </button>
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="openClientModal('${escapeAttr(c.key)}')" class="text-[11px] text-sky-600 hover:underline font-semibold">Ver</button>
+            <button type="button" onclick="triggerQuickRotation('${escapeAttr(mainTicker)}', 'FCI Corporativo (BAHUSD)', 'Optimizar liquidez disponible para capturar mayor devengamiento diario.')" class="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-0.5 rounded">
+              Rotar
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -4898,9 +4901,12 @@ function renderOpportunitiesTab() {
         <td class="py-2 px-3 text-right mono font-bold text-emerald-600">${o.cupUsd > 0 ? fmtUSD(o.cupUsd) : '-'}</td>
         <td class="py-2 px-3 text-right mono ${o.roa < 0.40 ? 'text-rose-600 font-bold' : 'text-slate-600'}">${CLUSTER_MAP.size > 0 ? o.roa.toFixed(2) + '%' : '-'}</td>
         <td class="py-2 px-3 text-center">
-          <button type="button" onclick="launchClientProposal('${escapeAttr(o.comId)}', '${escapeAttr(o.mainLiqTicker)}')" class="bg-[#009FE3] hover:bg-[#0086C3] text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">
-            Armar Propuesta
-          </button>
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="openClientModal('${escapeAttr(o.comId + '|' + o.cuenta)}')" class="text-[11px] text-sky-600 hover:underline font-semibold">Ver</button>
+            <button type="button" onclick="launchClientProposal('${escapeAttr(o.comId)}', '${escapeAttr(o.mainLiqTicker)}')" class="bg-[#009FE3] hover:bg-[#0086C3] text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">
+              Armar Propuesta
+            </button>
+          </div>
         </td>
       </tr>
     `;
